@@ -86,11 +86,42 @@
                   :title="$t('services.route_integrity.fields.flagged_ratio_tooltip')"
                 ></em>
               </th>
+              <th class="text-uppercase text-secondary text-xxs font-weight-bolder ps-2 text-center">
+                {{ $t('services.route_integrity.fields.spike_trips') }}
+                <em
+                  class="fa-solid fa-circle-info gorda-route-integrity__header-info"
+                  data-bs-toggle="tooltip"
+                  data-bs-placement="top"
+                  :title="$t('services.route_integrity.fields.spike_trips_tooltip')"
+                ></em>
+              </th>
+              <th class="text-uppercase text-secondary text-xxs font-weight-bolder ps-2 text-center">
+                <button
+                  type="button"
+                  class="btn btn-link btn-sm p-0 gorda-route-integrity__sort-btn"
+                  :class="{ 'gorda-route-integrity__sort-btn--active': sortBySpikeDistance }"
+                  :aria-pressed="sortBySpikeDistance"
+                  :title="$t('services.route_integrity.fields.spike_km_sort_tooltip')"
+                  @click="toggleSpikeSort"
+                >
+                  {{ $t('services.route_integrity.fields.spike_km') }}
+                  <em class="fa-solid" :class="sortBySpikeDistance ? 'fa-sort-down' : 'fa-sort'" aria-hidden="true"></em>
+                </button>
+              </th>
+              <th class="text-uppercase text-secondary text-xxs font-weight-bolder ps-2 text-center">
+                {{ $t('services.route_integrity.fields.mock_trips') }}
+                <em
+                  class="fa-solid fa-circle-info gorda-route-integrity__header-info"
+                  data-bs-toggle="tooltip"
+                  data-bs-placement="top"
+                  :title="$t('services.route_integrity.fields.mock_trips_tooltip')"
+                ></em>
+              </th>
             </tr>
           </thead>
           <tbody class="text-sm" :class="{ 'gorda-table-body--loading': loading && rows.length > 0 }" v-if="rows.length > 0">
             <tr
-              v-for="row in rows"
+              v-for="row in sortedRows"
               :key="row.driver_id"
               class="gorda-route-integrity__row"
               :class="{ 'gorda-route-integrity__row--selected': selectedDriverId === row.driver_id }"
@@ -104,6 +135,17 @@
                   {{ formatRatio(row.flagged_ratio) }}
                 </span>
               </td>
+              <td class="ps-2 text-center">
+                <button
+                  type="button"
+                  class="btn btn-link btn-sm p-0 gorda-route-integrity__spike-link"
+                  @click.stop="selectDriver(row, 'spikes')"
+                >
+                  {{ row.spike_trips }}
+                </button>
+              </td>
+              <td class="ps-2 text-center">{{ formatSpikeKm(row.spike_excess_m) }}</td>
+              <td class="ps-2 text-center">{{ row.mock_trips }}</td>
             </tr>
           </tbody>
         </table>
@@ -124,7 +166,7 @@
             <em class="fas fa-list-check"></em>
           </span>
           <h6 class="gorda-table-header-title mb-0">
-            {{ $t('services.route_integrity.drilldown_title', { driver: driverName(selectedDriverId) }) }}
+            {{ $t(selectedFilter === 'spikes' ? 'services.route_integrity.drilldown_title_spikes' : 'services.route_integrity.drilldown_title_flagged', { driver: driverName(selectedDriverId) }) }}
           </h6>
         </div>
       </div>
@@ -148,7 +190,7 @@
 <script setup lang="ts">
 import { Field, Form } from 'vee-validate'
 import { date, object } from 'yup'
-import { nextTick, onBeforeMount, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeMount, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { Modal, Tooltip } from 'bootstrap'
@@ -156,7 +198,7 @@ import ServiceRepository from '@/repositories/ServiceRepository'
 import DateHelper from '@/helpers/DateHelper'
 import { useDriversStore } from '@/services/stores/DriversStore'
 import { useRouteIntegrityStore } from '@/services/stores/RouteIntegrityStore'
-import { RouteIntegrityMetric } from '@/types/RouteIntegrityMetric'
+import { RouteIntegrityFilter, RouteIntegrityMetric } from '@/types/RouteIntegrityMetric'
 import { Pagination } from '@/types/Pagination'
 import { ServiceCursor } from '@/types/ServiceCursor'
 import ToastService from '@/services/ToastService'
@@ -178,6 +220,20 @@ const schema = object().shape({
 })
 
 const selectedDriverId = ref<string | null>(null)
+const selectedFilter = ref<RouteIntegrityFilter>('flagged')
+
+// Opt-in ordering by spike distance (design.md D7): default stays the store's row
+// order (unchanged from before this change); toggling the Spike km header sorts a
+// copy descending by spike_excess_m without ever reordering the underlying store rows.
+const sortBySpikeDistance = ref(false)
+const sortedRows = computed(() => {
+  if (!sortBySpikeDistance.value) return rows.value
+  return rows.value.slice().sort((a, b) => b.spike_excess_m - a.spike_excess_m)
+})
+
+function toggleSpikeSort(): void {
+  sortBySpikeDistance.value = !sortBySpikeDistance.value
+}
 
 // Component-scoped drill-down state (design.md Decision 3): this list/pagination
 // is fetched directly through ServiceRepository.getHistoryPage and never touches
@@ -194,6 +250,8 @@ const selectedService = ref<ServiceList | null>(null)
 
 async function loadReport(): Promise<void> {
   selectedDriverId.value = null
+  selectedFilter.value = 'flagged'
+  sortBySpikeDistance.value = false
   resetDrillDown()
   await getReport()
 }
@@ -204,6 +262,10 @@ function driverName(driverId: string): string {
 
 function formatRatio(ratio: number): string {
   return `${Math.round(ratio * 100)}%`
+}
+
+function formatSpikeKm(spikeExcessM: number): string {
+  return (spikeExcessM / 1000).toFixed(1)
 }
 
 function ratioBadgeClass(ratio: number): string {
@@ -241,7 +303,7 @@ async function loadDrillDown(next = true): Promise<void> {
       perPage: drillDownPagination.value.perPage,
       cursor: drillDownPagination.value.cursor,
       next,
-      routeIntegrity: 'flagged',
+      routeIntegrity: selectedFilter.value,
     })
     drillDownPagination.value.totalCount = response.totalCount
     drillDownServices.value.splice(0)
@@ -256,8 +318,9 @@ async function loadDrillDown(next = true): Promise<void> {
   }
 }
 
-async function selectDriver(row: RouteIntegrityMetric): Promise<void> {
+async function selectDriver(row: RouteIntegrityMetric, filter: RouteIntegrityFilter = 'flagged'): Promise<void> {
   selectedDriverId.value = row.driver_id
+  selectedFilter.value = filter
   selectedService.value = null
   drillDownPagination.value.currentPage = 1
   drillDownPagination.value.cursor = { id: '', created: 0 }
@@ -414,6 +477,32 @@ body.dark-version .gorda-route-integrity {
 
 .gorda-route-integrity__row--selected {
   background-color: var(--route-integrity-row-selected);
+}
+
+.gorda-route-integrity__spike-link {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.gorda-route-integrity__sort-btn {
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.gorda-route-integrity__sort-btn:hover,
+.gorda-route-integrity__sort-btn:focus {
+  color: var(--text-heading);
+}
+
+.gorda-route-integrity__sort-btn--active {
+  color: var(--text-heading);
 }
 
 .gorda-route-integrity__ratio-badge {
