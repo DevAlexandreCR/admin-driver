@@ -11,7 +11,6 @@ import {flushPromises} from '@vue/test-utils'
 import waitForExpect from 'wait-for-expect'
 import Swal from 'sweetalert2'
 import StorageService from '@/services/StorageService'
-import dayjs from "dayjs";
 import ToastService from "@/services/ToastService"
 
 UserRepository.getUser = jest.fn().mockResolvedValue(UserInterface)
@@ -20,6 +19,7 @@ UserRepository.updatePassword = jest.fn().mockResolvedValue(UserInterface)
 UserRepository.emailAuth = jest.fn().mockResolvedValue(null)
 UserRepository.passwordAuth = jest.fn().mockResolvedValue(null)
 UserRepository.enableAuth = jest.fn().mockResolvedValue(null)
+UserRepository.enable = jest.fn().mockResolvedValue(null)
 StorageService.getStorageReference = jest.fn().mockImplementation()
 StorageService.uploadFile = jest.fn().mockResolvedValue('http://localhost')
 
@@ -107,11 +107,14 @@ describe('Edit.vue', () => {
   })
 
   it('user can enable or disable user', async () => {
-    const enable =  wrapper.find('input[name="enable"]')
-    await enable.trigger('click')
+    const enable = wrapper.find('input[name="enable"]')
+    await enable.setValue(false)
+    await flushPromises()
     expect(wrapper.vm.user.enabled_at).toBe(0)
-    await enable.trigger('click')
-    expect(wrapper.vm.user.enabled_at).toBe(dayjs().unix())
+    await enable.setValue(true)
+    await flushPromises()
+    expect(wrapper.vm.user.enabled_at).toBeGreaterThan(0)
+    expect(UserRepository.enable).toHaveBeenLastCalledWith(wrapper.vm.user.id, wrapper.vm.user.enabled_at)
   })
 
   it('user can assign role to user', async () => {

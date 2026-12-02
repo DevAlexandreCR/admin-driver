@@ -107,7 +107,7 @@ describe('vehicles/Edit.vue', () => {
 
     const pushSpy = jest.spyOn(router, 'push').mockResolvedValue(undefined)
 
-    await wrapper.find('.card-footer button.btn.btn-info').trigger('click')
+    await wrapper.get('.card-body button.btn-info').trigger('click')
     await flushPromises()
 
     expect(VehicleRepository.update).toHaveBeenCalledWith('vehicle-1', expect.objectContaining({
@@ -134,7 +134,7 @@ describe('vehicles/Edit.vue', () => {
 
     const pushSpy = jest.spyOn(router, 'push').mockResolvedValue(undefined)
 
-    await wrapper.find('.card-footer button.btn.btn-info').trigger('click')
+    await wrapper.get('.card-body button.btn-info').trigger('click')
     await flushPromises()
 
     expect(VehicleRepository.update).toHaveBeenCalledWith(

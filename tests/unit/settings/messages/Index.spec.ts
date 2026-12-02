@@ -5,12 +5,13 @@ import router from '@/router'
 import { nextTick } from 'vue'
 import SettingsRepository from '@/repositories/SettingsRepository'
 import ToastService from '@/services/ToastService'
+import { MessagesEnum } from '@/constants/MessagesEnum'
 
 describe('Index.vue', () => {
   let wrapper: VueWrapper<any>
   SettingsRepository.updateMessage = jest.fn().mockResolvedValue('updateMessages')
   SettingsRepository.getMessages = jest.fn().mockResolvedValue([
-    { id: '1', name: 'Test Name 1', description: 'Test Description 1', message: 'Test Message 1', enabled: true },
+    { id: MessagesEnum.SERVICE_CREATED, name: 'Test Name 1', description: 'Test Description 1', message: 'Test Message 1', enabled: true },
     { id: '2', name: 'Test Name 2', description: 'Test Description 2', message: 'Test Message 2', enabled: false }
   ])
 
@@ -30,11 +31,11 @@ describe('Index.vue', () => {
   })
 
   it('should render the card title correctly', () => {
-    expect(wrapper.find('.card-header h6').text()).toBe(i18n.global.t('common.titles.title_card'))
+    expect(wrapper.get('.settings-card__header h6').text()).toBe(i18n.global.t('common.titles.title_card'))
   })
 
   it('should render the table with correct columns', () => {
-    const tableHeaders = wrapper.findAll('th')
+    const tableHeaders = wrapper.findAll('.msg-header-row .msg-col')
     expect(tableHeaders.length).toBe(5)
     expect(tableHeaders[0].text()).toBe(i18n.global.t('services.fields.name'))
     expect(tableHeaders[1].text()).toBe(i18n.global.t('services.fields.comment'))
@@ -45,10 +46,12 @@ describe('Index.vue', () => {
 
   it('should render each row with correct message data', async () => {
     await flushPromises()
-    const rows = wrapper.findAll('tbody tr')
-    expect(rows.length).toBe(4)
-    expect(rows[0].text()).toContain(i18n.global.t('wp.titles.confirmations_messages'))
-    expect(rows[1].text()).toContain(i18n.global.t('wp.titles.chatbot_messages'))
+    const groups = wrapper.findAll('.msg-group')
+    expect(groups).toHaveLength(2)
+    expect(groups[0].text()).toContain(i18n.global.t('wp.titles.confirmations_messages'))
+    expect(groups[1].text()).toContain(i18n.global.t('wp.titles.chatbot_messages'))
+    expect(groups[0].findAll('.msg-row')).toHaveLength(1)
+    expect(groups[1].findAll('.msg-row')).toHaveLength(1)
     expect(wrapper.text()).toContain('Test Name 1')
     expect(wrapper.text()).toContain('Test Description 1')
     expect(wrapper.text()).toContain('Test Message 1')
