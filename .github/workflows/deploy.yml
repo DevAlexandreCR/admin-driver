@@ -1,0 +1,128 @@
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA to deploy (defaults to the current master HEAD)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  TARGET_SHA: ${{ inputs.sha || github.sha }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate target SHA
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/master || ! "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Run from master with a 40-character lowercase hexadecimal SHA."
+            exit 1
+          fi
+
+      - name: Check out master history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify target is in master history
+        run: |
+          if ! git merge-base --is-ancestor "$TARGET_SHA" "$GITHUB_SHA"; then
+            echo "::error::The target SHA must be in master history."
+            exit 1
+          fi
+
+  test:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ inputs.sha || github.sha }}
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: production-gorda-admin
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - name: Validate target SHA
+        run: '[[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET_SHA }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Write production environment
+        env:
+          PRODUCTION_ENV: ${{ secrets.ADMIN_ENV_PRODUCTION }}
+        run: |
+          umask 077
+          printf '%s\n' "${PRODUCTION_ENV:?ADMIN_ENV_PRODUCTION is required}" > .env.production
+
+      - name: Build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+
+      - name: Deploy Firebase Hosting
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          umask 077
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/gcp-key.json"
+          printf '%s\n' "${FIREBASE_SERVICE_ACCOUNT:?FIREBASE_SERVICE_ACCOUNT is required}" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx --yes firebase-tools@15.37.0 deploy --only hosting --project gorda-driver \
+            --non-interactive --message "gorda-admin@$TARGET_SHA"
+
+      - name: Remove production files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/gcp-key.json" .env.production
+
+  summary:
+    needs: [verify, test, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write deployment summary
+        env:
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          if [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            sha="$TARGET_SHA"
+          else
+            sha="invalid SHA"
+          fi
+          {
+            echo "### Deploy gorda-admin"
+            printf -- '- Target: %s\n' 'Firebase Hosting (gorda-driver)'
+            printf -- '- Requested SHA: %s\n' "$sha"
+            printf -- '- Result: %s (verification: %s, CI: %s)\n' "$DEPLOY_RESULT" "$VERIFY_RESULT" "$TEST_RESULT"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add GitHub Actions CI and Firebase Hosting deployment by SHA, replacing the old SonarCloud and Codecov workflow.
 - Add "Spike trips", "Spike km", and "Mock trips" columns to the route integrity report, with an opt-in sort by spike distance and a spike-trips cell that opens a drill-down of a driver's spike trips (`RouteIntegrityReport.vue`, `RouteIntegrityMetric`, `RouteIntegrityFilter = 'spikes'`, `ServiceRepository.getHistoryPage`, `Metadata.route_quality`, ES/EN strings); a row click still opens the existing flagged-list drill-down, and the drill-down heading names the active list.
 
 ## [2.2.2(2026-10-16)](https://github.com/DevAlexandreCR/admin-driver/compare/2.2.2...2.2.1)
