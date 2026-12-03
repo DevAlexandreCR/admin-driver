@@ -1,8 +1,8 @@
 # Deploy Gorda Admin from GitHub Actions
 
 A green push to `master` builds the SPA with the production environment and
-publishes Firebase Hosting for project `gorda-driver`. Realtime Database and
-Storage rules are published manually.
+publishes to the `gorda-driver` Hosting site using `firebase.hosting.json`.
+Realtime Database and Storage rules are published manually.
 
 ## Set up the Firebase service account
 
@@ -15,6 +15,7 @@ Google Cloud before applying resource-level bindings.
 | --- | --- |
 | `roles/firebasehosting.admin` | Project `gorda-driver` |
 | `roles/cloudfunctions.developer` | Project `gorda-driver` |
+| `roles/firebasedatabase.viewer` | Project `gorda-driver` |
 | `roles/serviceusage.serviceUsageConsumer` | Project `gorda-driver` |
 | `roles/iam.serviceAccountUser` | The service account used by the deployed functions |
 
@@ -51,7 +52,7 @@ cleans up the environment file and key on completion.
 In the Firebase console, open **Hosting → Release history** and choose
 **Rollback** on the previously working release to restore the same assets.
 Alternatively, open **Actions → Deploy → Run workflow**, select `master` and
-supply a known-good 40-character SHA from its history. That run uses the current
-`ADMIN_ENV_PRODUCTION` values. Leave the SHA blank to deploy the current
-`master` commit. Use the workflow summary to identify the requested revision
-and deployment result.
+supply a known-good 40-character SHA that includes `firebase.hosting.json`.
+That run uses the current `ADMIN_ENV_PRODUCTION` values. Leave the SHA blank to
+deploy the current `master` commit. Use the workflow summary to identify the
+requested revision and deployment result.
