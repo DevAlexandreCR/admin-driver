@@ -53,6 +53,8 @@ npm run test:unit # run Jest unit tests
 
 ## Building for Production
 
+See the [GitHub Actions deployment runbook](docs/CD_GITHUB_ACTIONS.md) for Firebase Hosting setup and rollback.
+
 ```bash
 npm run build
 ```

@@ -35,6 +35,7 @@ pubsub-debug.log
 *.sw?
 /coverage/
 ./.firebase
-/docs/
+/docs/*
+!/docs/CD_GITHUB_ACTIONS.md
 .claude/agent-memory/
 **/.claude/agent-memory/
