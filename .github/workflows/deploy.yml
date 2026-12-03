@@ -42,6 +42,13 @@ jobs:
             exit 1
           fi
 
+      - name: Verify target includes Hosting configuration
+        run: |
+          if ! git cat-file -e "$TARGET_SHA:firebase.hosting.json"; then
+            echo "::error::Use a commit with the production Hosting configuration."
+            exit 1
+          fi
+
   test:
     needs: verify
     uses: ./.github/workflows/ci.yml
@@ -96,7 +103,7 @@ jobs:
           umask 077
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/gcp-key.json"
           printf '%s\n' "${FIREBASE_SERVICE_ACCOUNT:?FIREBASE_SERVICE_ACCOUNT is required}" > "$GOOGLE_APPLICATION_CREDENTIALS"
-          npx --yes firebase-tools@15.37.0 deploy --only hosting --project gorda-driver \
+          npx --yes firebase-tools@15.37.0 deploy --config firebase.hosting.json --only hosting --project gorda-driver \
             --non-interactive --message "gorda-admin@$TARGET_SHA"
 
       - name: Remove production files
