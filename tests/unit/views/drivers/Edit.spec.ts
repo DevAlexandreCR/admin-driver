@@ -22,6 +22,7 @@ describe('Edit.vue', () => {
     DriverRepository.getAll = jest.fn().mockResolvedValue([DriverMock])
     DriverRepository.getDriver = jest.fn().mockResolvedValue(DriverMock)
     DriverRepository.update = jest.fn().mockResolvedValue(null)
+    DriverRepository.updateDevice = jest.fn().mockResolvedValue(undefined)
     DriverRepository.enable = jest.fn().mockResolvedValue(null)
     DriverRepository.updateEmail = jest.fn().mockResolvedValue(null)
     useSettingsStore().branchSelected = {
@@ -138,10 +139,12 @@ describe('Edit.vue', () => {
 		await nextTick()
 		const deviceButton = wrapper.find('#removeDevice')
 		await deviceButton.trigger('click')
+		await flushPromises()
 		await nextTick()
 		
 		const input = wrapper.find('input[name="device.name"]')
 		
+		expect(DriverRepository.updateDevice).toHaveBeenCalledWith(wrapper.vm.driver.id, null)
 		expect(input.exists()).toBeFalsy()
 		expect(wrapper.vm.driver.device).toBeNull()
 	})

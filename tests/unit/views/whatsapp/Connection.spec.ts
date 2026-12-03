@@ -67,15 +67,16 @@ describe('Connection.vue', () => {
 
   test('connected var is initialized when mounted', async () => {
     await nextTick()
-    expect(wrapper.find('h4').text()).toMatch('Principal')
-    expect(wrapper.find('.btn-danger').exists()).toBeTruthy()
-    expect(wrapper.find('.btn-primary').exists()).toBeTruthy()
+    expect(wrapper.get('.wpc-alias').text()).toMatch('Principal')
+    expect(wrapper.find('.wpc-icon-btn--delete').exists()).toBeTruthy()
+    expect(wrapper.find('.wpc-primary-btn').exists()).toBeTruthy()
     expect(wrapper.vm.connected).toBeFalsy()
   })
 
   test('chat button opens in a new tab', async () => {
+    wrapper.vm.connected = true
     await nextTick()
-    const chatLink = wrapper.find('a.btn-slack')
+    const chatLink = wrapper.find('a.wpc-chat-pill')
 
     expect(chatLink.exists()).toBeTruthy()
     expect(chatLink.attributes('href')).toContain('/whatsapp/chat/3103794656/')

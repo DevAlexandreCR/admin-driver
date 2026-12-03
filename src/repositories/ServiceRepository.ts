@@ -20,7 +20,7 @@ import Service from '@/models/Service'
 import AuthService from '@/services/AuthService'
 import { ServiceCursor } from '@/types/ServiceCursor'
 import {LocationType} from '@/types/LocationType'
-import { RouteIntegrityMetric } from '@/types/RouteIntegrityMetric'
+import { RouteIntegrityFilter, RouteIntegrityMetric } from '@/types/RouteIntegrityMetric'
 import serverApi, { ApiResponse } from '@/services/gordaApi/server/ServerApi'
 import * as Sentry from '@sentry/vue'
 
@@ -49,7 +49,7 @@ class ServiceRepository {
 		perPage: number
 		cursor: ServiceCursor
 		next: boolean
-		routeIntegrity?: 'flagged'
+		routeIntegrity?: RouteIntegrityFilter
 	}): Promise<HistoryPageResponse> {
 		const hasCursor = options.cursor.id !== '' && options.cursor.created > 0
 		const response = await serverApi.get<ApiResponse<{

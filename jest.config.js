@@ -12,7 +12,7 @@ module.exports = {
     '!src/vendor/**',
     '!src/main.ts'
   ],
-  testEnvironment: 'jsdom',
-  setupFiles: ['./jest.setup.js', 'core-js'],
+  testEnvironment: '<rootDir>/tests/JSDOMEnvironment.js',
+  setupFiles: ['./jest.setup.js'],
   setupFilesAfterEnv: ['<rootDir>/tests/testSetup.ts']
 }

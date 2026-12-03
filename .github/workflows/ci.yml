@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to check out (defaults to the triggering commit)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      # public/index.html requires a title at build time.
+      VUE_APP_TITLE: 'Gorda CI'
+      # Use dummy Firebase client configuration and loopback service URLs.
+      VUE_APP_API_KEY: ci-dummy-firebase-key
+      VUE_APP_AUTHDOMAIN: gorda-ci.invalid
+      VUE_APP_PROJECT_ID: gorda-ci
+      VUE_APP_STORAGE_BUCKET: gorda-ci.invalid
+      VUE_APP_MESSAGING_ID: '000000000000'
+      VUE_APP_APP_ID: '1:000000000000:web:0000000000000000000000'
+      VUE_APP_MEASUREMENT_ID: G-0000000000
+      VUE_APP_DATABASE_URL: http://127.0.0.1:9000/?ns=gorda-ci
+      VUE_APP_GORDA_API_URL: http://127.0.0.1:3000
+      VUE_APP_WP_CLIENT_API_URL: http://127.0.0.1
+      VUE_APP_WP_CLIENT_API_PORT: '3000'
+      VUE_APP_GOOGLE_API_KEY: ci-dummy-maps-key
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint-check
+
+      - name: Test
+        run: npm run test:unit
+
+      - name: Build
+        run: npm run build
