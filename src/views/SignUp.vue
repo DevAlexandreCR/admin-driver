@@ -116,7 +116,7 @@ export default class SignUp extends Vue {
   }
 
   createUser(): void {
-    UserRepository.create(this.user, this.pass).then(() => {
+    UserRepository.register(this.user, this.pass).then(() => {
       ToastService.toast('success', i18n.global.t('common.messages.created'))
     }).catch(e => {
       ToastService.toast('error', i18n.global.t('common.messages.error'), e.message)

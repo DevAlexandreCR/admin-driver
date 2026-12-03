@@ -123,7 +123,6 @@ function launchWhatsAppSignup() {
     .catch(error => {
       ToastService.close()
       if (error.message !== 'User cancelled or did not authorize') {
-        console.error('Error during signup:', error)
         ToastService.toast('error', t('wp.errors.failed_to_connect_phone'))
       } else {
         ToastService.toast('info', t('wp.info.signup_cancelled'))
@@ -132,25 +131,9 @@ function launchWhatsAppSignup() {
 }
 
 async function processWhatsAppSignup(code: string) {
-  const accessToken = await FacebookService.exchangeCodeForToken(code)
-  const wabaId = await FacebookService.getWABAIdFromToken(accessToken)
-  await FacebookService.subscribeWabaToWebhook(wabaId, accessToken)
-  const phoneNumbers = await FacebookService.getPhoneNumbers(wabaId, accessToken)
-  
-  if (phoneNumbers.length === 0) {
-    throw new Error('No phone numbers found')
-  }
-  
-  const latestPhone = phoneNumbers[phoneNumbers.length - 1]
-  const phoneNumberId = latestPhone.id
-  const displayPhoneNumber = latestPhone.display_phone_number || latestPhone.phone_number
-  
-  const alias = displayPhoneNumber 
-    ? displayPhoneNumber.replace(/\D/g, '')
-    : phoneNumberId.slice(-4)
-  
+  const { id, alias, displayPhoneNumber } = await FacebookService.completeEmbeddedSignup(code)
   const wpClient: WpClient = {
-    id: phoneNumberId,
+    id,
     alias: alias,
     wpNotifications: false,
     full: false,
@@ -161,6 +144,7 @@ async function processWhatsAppSignup(code: string) {
   }
   
   await createClient(wpClient)
+  if (!clients.value[id]) return
   
   ToastService.toast('success', 
     `${t('wp.success.phone_number_connected')}: ${displayPhoneNumber || alias}`

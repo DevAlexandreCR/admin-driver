@@ -1,3 +1,7 @@
+// Vue CLI exposes VUE_APP_* values to browser code.
+delete process.env.VUE_APP_GORDA_API_KEY
+delete process.env.VUE_APP_WHATSAPP_APP_SECRET
+
 module.exports = {
   pluginOptions: {
     i18n: {

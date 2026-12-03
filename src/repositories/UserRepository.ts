@@ -1,7 +1,7 @@
 import { UserInterface } from '@/types/UserInterface'
 import User from '@/models/User'
 import { UserRequestType } from '@/types/UserRequestType'
-import axios, { AxiosError, AxiosResponse } from 'axios'
+import { AxiosError, AxiosResponse } from 'axios'
 import { UserResponse } from '@/types/UserResponse'
 import serverApi, { ApiResponse } from '@/services/gordaApi/server/ServerApi'
 
@@ -37,7 +37,6 @@ class UserRepository {
       password: password,
       disabled: user.enabled_at == 0,
     }
-    user.password = password
     return new Promise((resolve, reject) => {
       this.createAuth(userData)
         .then(async (res) => {
@@ -52,44 +51,39 @@ class UserRepository {
     })
   }
 
-  enable(userId: string, enabledAt: number): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.enableAuth(userId, enabledAt == 0)
-        .then(() => {
-          serverApi.patch(`/users/${userId}/enabled`, { enabled_at: enabledAt }).then(() => resolve())
-        })
-        .catch((e) => {
-          reject(new Error(e.message))
-        })
+  async register(user: UserInterface, password: string): Promise<string> {
+    const response = await serverApi.post<ApiResponse<{ id: string }>>('/users/register', {
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      password,
     })
+    return response.data.data.id
+  }
+
+  async enable(userId: string, enabledAt: number): Promise<void> {
+    await this.enableAuth(userId, enabledAt === 0)
+    await serverApi.patch(`/users/${userId}/enabled`, { enabled_at: enabledAt })
   }
 
   updatePassword(userId: string, password: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.passwordAuth(userId, password)
-        .then(() => {
-          serverApi.patch(`/users/${userId}/password`, { password }).then(() => resolve())
-        })
-        .catch((e) => {
-          reject(new Error(e.message))
-        })
-    })
+    return this.passwordAuth(userId, password).then(() => undefined)
   }
 
   async createAuth(userData: UserRequestType): Promise<AxiosResponse> {
-    return axios.post(this.base_url + '/auth/create-user/', userData)
+    return serverApi.post('/auth/create-user/', userData, { baseURL: this.base_url })
   }
 
   async enableAuth(uid: string, enabled: boolean): Promise<AxiosResponse> {
-    return axios.post(this.base_url + '/auth/enable-user/', { uid: uid, disabled: enabled })
+    return serverApi.post('/auth/enable-user/', { uid, disabled: enabled }, { baseURL: this.base_url })
   }
 
   async emailAuth(uid: string, email: string): Promise<AxiosResponse> {
-    return axios.post(this.base_url + '/auth/update-email/', { uid: uid, email: email })
+    return serverApi.post('/auth/update-email/', { uid, email }, { baseURL: this.base_url })
   }
 
   async passwordAuth(uid: string, password: string): Promise<AxiosResponse> {
-    return axios.post(this.base_url + '/auth/update-password/', { uid: uid, password: password })
+    return serverApi.post('/auth/update-password/', { uid, password }, { baseURL: this.base_url })
   }
 
   async getUserById(id: string): Promise<User> {

@@ -40,6 +40,9 @@ to `master`. Require the `CI / test` check in branch protection.
 
 The browser bundle contains its `VUE_APP_*` settings. Use the file for client
 configuration and keep server credentials in their server-side environments.
+The Admin client sends a Firebase ID token to the API. The API completes the
+WhatsApp Embedded Signup exchange using its server-side Meta app secret.
+Deploy and verify both API and Functions before publishing this Admin build.
 Update the secret whenever the production build settings change. The deploy
 cleans up the environment file and key on completion.
 

@@ -13,7 +13,7 @@ import UserInterface from '../../mocks/entities/UserMock'
 
 UserRepository.getUser = jest.fn().mockResolvedValue(UserInterface)
 UserRepository.update = jest.fn().mockResolvedValue(UserInterface)
-UserRepository.create = jest.fn().mockResolvedValue('user_id')
+UserRepository.register = jest.fn().mockResolvedValue('user_id')
 
 describe('SignUp.vue', () => {
   let wrapper: VueWrapper<any>
@@ -79,7 +79,7 @@ describe('SignUp.vue', () => {
 
   it('show error when create function fails', async () => {
     const swal = jest.spyOn(Swal,'fire')
-    UserRepository.create = jest.fn().mockRejectedValue(new Error('New Error while create'))
+    UserRepository.register = jest.fn().mockRejectedValue(new Error('New Error while create'))
     wrapper.vm.createUser()
     await flushPromises()
     await waitForExpect(() => {
